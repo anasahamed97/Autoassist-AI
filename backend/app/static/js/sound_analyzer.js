@@ -29,6 +29,16 @@
     contextAnswers: {},
   };
 
+  function escapeHtml(str) {
+    if (str == null) return "";
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
     initSoundAnalyzer();
   });
@@ -81,13 +91,25 @@
     if (mode === "mic") {
       if (micZone) micZone.style.display = "flex";
       if (uploadZone) uploadZone.style.display = "none";
-      if (tabMic) tabMic.classList.add("active");
-      if (tabUpload) tabUpload.classList.remove("active");
+      if (tabMic) {
+        tabMic.classList.add("btn-primary");
+        tabMic.classList.remove("btn-icon");
+      }
+      if (tabUpload) {
+        tabUpload.classList.remove("btn-primary");
+        tabUpload.classList.add("btn-icon");
+      }
     } else {
       if (micZone) micZone.style.display = "none";
       if (uploadZone) uploadZone.style.display = "block";
-      if (tabMic) tabMic.classList.remove("active");
-      if (tabUpload) tabUpload.classList.add("active");
+      if (tabMic) {
+        tabMic.classList.remove("btn-primary");
+        tabMic.classList.add("btn-icon");
+      }
+      if (tabUpload) {
+        tabUpload.classList.add("btn-primary");
+        tabUpload.classList.remove("btn-icon");
+      }
     }
   };
 
@@ -503,14 +525,14 @@
               (q) => `
             <div style="margin-bottom: 1rem;">
               <div style="font-size: 0.88rem; font-weight: 700; color: var(--text-main); margin-bottom: 0.35rem;">
-                ${q.question}
+                ${escapeHtml(q.question)}
               </div>
-              <div class="sound-context-chip-group" data-question-id="${q.id}">
+              <div class="quick-chips sound-context-chip-group" data-question-id="${escapeHtml(q.id)}">
                 ${q.options
                   .map(
                     (opt) => `
-                  <button type="button" class="sound-context-chip" onclick="selectContextChip('${q.id}', '${opt.replace(/'/g, "\\'")}', this)">
-                    ${opt}
+                  <button type="button" class="chip sound-context-chip" data-qid="${escapeHtml(q.id)}" data-option="${escapeHtml(opt)}">
+                    ${escapeHtml(opt)}
                   </button>
                 `
                   )
@@ -520,6 +542,29 @@
           `
             )
             .join("");
+
+          // Attach click listeners directly to each chip
+          qListEl.querySelectorAll(".sound-context-chip").forEach((chip) => {
+            chip.addEventListener("click", (e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              const qId = chip.getAttribute("data-qid");
+              const optionVal = chip.getAttribute("data-option");
+              const group = chip.closest(".sound-context-chip-group");
+              const wasSelected = chip.classList.contains("selected");
+
+              if (group) {
+                group.querySelectorAll(".sound-context-chip").forEach((c) => c.classList.remove("selected"));
+              }
+
+              if (wasSelected) {
+                delete SoundState.contextAnswers[qId];
+              } else {
+                chip.classList.add("selected");
+                SoundState.contextAnswers[qId] = optionVal;
+              }
+            });
+          });
         }
       } else {
         questionsContainer.style.display = "none";
