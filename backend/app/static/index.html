@@ -36,6 +36,9 @@
       <button type="button" class="nav-link" data-section="quotations" onclick="navigateToSection('quotations')">
         📋 <span data-i18n="navQuotations">Quotation Checker</span>
       </button>
+      <button type="button" class="nav-link" data-section="sound-analyzer" onclick="navigateToSection('sound-analyzer')">
+        🎧 <span data-i18n="navSoundAnalyzer">Sound Analyzer</span><span class="badge-experimental">EXP</span>
+      </button>
       <button type="button" class="nav-link" data-section="vehicles" onclick="navigateToSection('vehicles')">
         🚗 <span data-i18n="navVehicles">My Vehicle</span>
       </button>
@@ -185,6 +188,16 @@
             <div class="card-bottom-row">
               <span class="card-badge">INR Breakdown</span>
               <button type="button" class="card-action-btn">Estimate &rarr;</button>
+            </div>
+          </div>
+
+          <div class="intro-card" onclick="navigateToSection('sound-analyzer')">
+            <div class="card-icon">🎧</div>
+            <h3 data-i18n="dashSoundAnalyzer">Engine Sound Analyzer <span class="badge-experimental">EXP</span></h3>
+            <p data-i18n="dashSoundAnalyzerDesc">Record or upload short engine audio clips to classify mechanical sound patterns (knocking, rattling, squealing, hissing).</p>
+            <div class="card-bottom-row">
+              <span class="card-badge" style="background: rgba(245, 158, 11, 0.15); color: #fbbf24; border-color: rgba(245, 158, 11, 0.3);">YAMNet ONNX</span>
+              <button type="button" class="card-action-btn">Analyze &rarr;</button>
             </div>
           </div>
         </div>
@@ -1085,6 +1098,245 @@
       </div>
     </section>
 
+    <!-- ======================================================================
+         SECTION 9: ENGINE SOUND ANALYZER (EXPERIMENTAL)
+         ====================================================================== -->
+    <section id="view-sound-analyzer" class="view-section">
+      <div class="app-container" style="flex-direction: column; max-width: 960px; margin: 0 auto;">
+        
+        <!-- Header Card -->
+        <div class="sound-analyzer-card">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.25rem;">
+            <div>
+              <h2 style="font-size: 1.6rem; font-weight: 800; color: var(--text-main); display: flex; align-items: center; gap: 0.5rem;">
+                🎧 <span data-i18n="soundAnalyzerTitle">Engine Sound Analyzer</span>
+                <span class="badge-experimental">EXPERIMENTAL</span>
+              </h2>
+              <p style="font-size: 0.88rem; color: var(--text-muted); margin-top: 0.35rem;" data-i18n="soundAnalyzerSubtitle">
+                Capture or upload short engine audio clips (under 20s) to classify preliminary mechanical sound patterns (knocking, rattling, squealing, hissing).
+              </p>
+            </div>
+            <div style="font-size: 0.78rem; background: rgba(15, 23, 42, 0.6); padding: 0.4rem 0.8rem; border-radius: var(--radius-sm); border: 1px solid var(--border-color); color: var(--text-dim);">
+              Neural Engine: <strong>YAMNet (AudioSet 521-Class)</strong> &bull; 16kHz
+            </div>
+          </div>
+
+          <!-- Product Limitation Notice -->
+          <div class="sound-disclaimer-box">
+            <strong>⚠️ Experimental Classification Notice:</strong>
+            <span data-i18n="soundDisclaimerBody">
+              This feature provides acoustic pattern observations (what the sound resembles), NOT a certified physical diagnosis.
+              Audio recorded through smartphone or laptop microphones is subject to background noise and frequency loss.
+              Engine audio alone cannot determine the exact faulty component.
+            </span>
+          </div>
+
+          <!-- Safety Guidelines -->
+          <div class="sound-safety-box">
+            <strong>🛑 CRITICAL SAFETY GUIDELINES:</strong>
+            <ul style="margin-top: 0.35rem; padding-left: 1.25rem; font-size: 0.82rem; line-height: 1.5;">
+              <li><strong>NEVER</strong> hold your phone or lean near moving engine belts, pulleys, or radiator fan blades.</li>
+              <li>Keep a safe distance of at least 1 to 2 feet outside the engine compartment or stand safely by the front bumper.</li>
+              <li><strong>NEVER</strong> touch hot exhaust manifolds, turbochargers, or pressurized radiator caps.</li>
+              <li>If you hear violent metallic knocking or see oil pressure warnings, shut off the engine safely and contact road assistance.</li>
+            </ul>
+          </div>
+
+          <!-- Mode Selector Tabs -->
+          <div class="sound-tabs-header">
+            <button type="button" id="sound-tab-mic" class="sound-mode-btn active" onclick="switchSoundMode('mic')">
+              <span>🎙️</span> <span data-i18n="soundTabMic">Record with Microphone</span>
+            </button>
+            <button type="button" id="sound-tab-upload" class="sound-mode-btn" onclick="switchSoundMode('upload')">
+              <span>📁</span> <span data-i18n="soundTabUpload">Upload Audio File</span>
+            </button>
+          </div>
+
+          <!-- Mode 1: Microphone Recording Zone -->
+          <div id="sound-mic-zone" class="sound-record-zone">
+            <button type="button" id="sound-mic-record-btn" class="sound-mic-btn" title="Click to start recording engine sound">
+              🎙️
+            </button>
+            <div id="sound-timer-val" class="sound-timer-display">00:00.0 / 00:20</div>
+            <div class="sound-meter-bar">
+              <div id="sound-meter-fill" class="sound-meter-fill"></div>
+            </div>
+            <div style="font-size: 0.8rem; color: var(--text-dim); margin-top: 0.75rem;" data-i18n="soundMicInstruction">
+              Click microphone to start recording. Hold phone safely 1–2 feet from engine. Auto-stops after 20 seconds.
+            </div>
+            <div style="margin-top: 1rem;">
+              <button type="button" id="sound-mic-stop-btn" class="btn-primary" style="display: none; background: #ef4444; border-color: #dc2626;">
+                ⏹ Stop Recording
+              </button>
+            </div>
+          </div>
+
+          <!-- Mode 2: File Upload Zone -->
+          <div id="sound-upload-zone" style="display: none;">
+            <div id="sound-upload-dropzone" class="sound-dropzone">
+              <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">📂</div>
+              <div style="font-size: 1rem; font-weight: 700; color: var(--text-main); margin-bottom: 0.25rem;">
+                Select or Drop Audio File
+              </div>
+              <div id="sound-dropzone-filename" style="font-size: 0.82rem; color: var(--text-dim);">
+                Drag &amp; drop engine sound clip here, or click to browse (.wav, .mp3, .ogg, .webm, max 15 MB)
+              </div>
+              <input type="file" id="sound-file-input" accept="audio/*,.wav,.mp3,.ogg,.webm,.m4a" style="display: none;">
+            </div>
+          </div>
+
+          <!-- Audio Preview & Confirmation Panel -->
+          <div id="sound-preview-panel" class="sound-preview-panel" style="display: none;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;">
+              <span style="font-size: 0.88rem; font-weight: 700; color: var(--text-main);">🎧 Audio Preview</span>
+              <span style="font-size: 0.78rem; color: var(--accent-cyan);">Ready for neural inference</span>
+            </div>
+            <audio id="sound-audio-preview" controls></audio>
+            <div class="sound-actions-row">
+              <button type="button" id="sound-discard-btn" class="btn-icon">
+                🗑 Discard &amp; Re-record
+              </button>
+              <button type="button" id="sound-analyze-btn" class="btn-primary" style="background: linear-gradient(135deg, var(--accent-cyan), #3b82f6);">
+                ⚡ Analyze Sound Pattern &rarr;
+              </button>
+            </div>
+          </div>
+
+          <!-- Progress Bar Box -->
+          <div id="sound-progress-box" class="sound-progress-box" style="display: none;">
+            <div id="sound-progress-status" style="font-size: 0.88rem; font-weight: 600; color: var(--accent-cyan);">
+              Processing audio signal &amp; evaluating acoustic frequency distribution...
+            </div>
+            <div class="sound-progress-bar"></div>
+          </div>
+
+          <!-- Results Container -->
+          <div id="sound-results-container" style="display: none; margin-top: 2rem;">
+            
+            <!-- Result Banner (State A, B, or C) -->
+            <div id="sound-result-banner" class="sound-result-banner success">
+              <span id="sound-banner-icon" style="font-size: 1.8rem;">🔍</span>
+              <div>
+                <h3 id="sound-banner-headline" style="font-size: 1.15rem; font-weight: 800; color: var(--text-main); margin-bottom: 0.25rem;">
+                  Analysis Result
+                </h3>
+                <p id="sound-banner-summary" style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.5; margin: 0;">
+                  Summary details appear here.
+                </p>
+              </div>
+            </div>
+
+            <!-- Primary Prediction Card -->
+            <div id="sound-primary-pred-card" style="background: rgba(15, 23, 42, 0.5); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 1.5rem; margin-bottom: 1.5rem;">
+              <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem;">
+                <h4 id="sound-pred-title" style="font-size: 1.2rem; font-weight: 800; color: var(--accent-cyan); margin: 0;">
+                  Sound Category
+                </h4>
+                <span id="sound-pred-confidence" style="font-size: 0.78rem; font-weight: 700; padding: 0.25rem 0.65rem; border-radius: 9999px; background: rgba(6, 182, 212, 0.15); color: var(--accent-cyan); border: 1px solid rgba(6, 182, 212, 0.3);">
+                  Confidence: 0%
+                </span>
+              </div>
+
+              <div style="font-size: 0.85rem; color: var(--text-main); margin-bottom: 1.25rem;">
+                <strong>What this pattern resembles:</strong>
+                <p id="sound-pred-resembles" style="margin: 0.25rem 0 0 0; color: var(--text-muted);"></p>
+              </div>
+
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.25rem;">
+                <div>
+                  <h5 style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-dim); margin-bottom: 0.5rem;">
+                    ⚙️ Possible Mechanical Systems
+                  </h5>
+                  <ul id="sound-pred-systems" style="font-size: 0.82rem; color: var(--text-muted); line-height: 1.55; padding-left: 1.25rem; margin: 0;"></ul>
+                </div>
+                <div>
+                  <h5 style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-dim); margin-bottom: 0.5rem;">
+                    💡 Alternative Explanations
+                  </h5>
+                  <ul id="sound-pred-other" style="font-size: 0.82rem; color: var(--text-muted); line-height: 1.55; padding-left: 1.25rem; margin: 0;"></ul>
+                </div>
+              </div>
+
+              <div style="margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--border-color);">
+                <h5 style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #10b981; margin-bottom: 0.5rem;">
+                  🛡️ Safe Preliminary Checks (No Tools Required)
+                </h5>
+                <ul id="sound-pred-checks" style="font-size: 0.82rem; color: var(--text-muted); line-height: 1.55; padding-left: 1.25rem; margin: 0;"></ul>
+              </div>
+            </div>
+
+            <!-- Audio Signal Metrics Card -->
+            <div style="background: rgba(15, 23, 42, 0.35); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 1.25rem; margin-bottom: 1.5rem;">
+              <h4 style="font-size: 0.85rem; font-weight: 700; color: var(--text-main); margin-bottom: 0.75rem;">
+                📊 Audio Signal Telemetry
+              </h4>
+              <div class="sound-metrics-grid">
+                <div class="sound-metric-chip">
+                  <span class="chip-label">Duration</span>
+                  <span class="chip-val" id="metric-sound-duration">0.0s</span>
+                </div>
+                <div class="sound-metric-chip">
+                  <span class="chip-label">Sample Rate</span>
+                  <span class="chip-val" id="metric-sound-sr">16000 Hz</span>
+                </div>
+                <div class="sound-metric-chip">
+                  <span class="chip-label">RMS Energy</span>
+                  <span class="chip-val" id="metric-sound-rms">0.0000</span>
+                </div>
+                <div class="sound-metric-chip">
+                  <span class="chip-label">Peak Amp</span>
+                  <span class="chip-val" id="metric-sound-peak">0.0000</span>
+                </div>
+                <div class="sound-metric-chip">
+                  <span class="chip-label">Centroid</span>
+                  <span class="chip-val" id="metric-sound-centroid">0 Hz</span>
+                </div>
+                <div class="sound-metric-chip">
+                  <span class="chip-label">Clipping</span>
+                  <span class="chip-val" id="metric-sound-clipping">0.0%</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Context Questions Card -->
+            <div id="sound-context-questions-container" style="background: rgba(15, 23, 42, 0.45); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 1.25rem; margin-bottom: 1.5rem;">
+              <h4 style="font-size: 0.95rem; font-weight: 700; color: var(--accent-cyan); margin-bottom: 0.25rem;">
+                ❓ Diagnostic Context Questionnaire
+              </h4>
+              <p style="font-size: 0.8rem; color: var(--text-dim); margin-bottom: 1rem;">
+                Tap answers that best describe when this engine sound occurs. These clues help refine the service manual search:
+              </p>
+              <div id="sound-context-questions-list"></div>
+              
+              <div style="margin-top: 1rem;">
+                <label class="form-label" style="font-size: 0.82rem;">Additional Symptoms or Context (optional):</label>
+                <input type="text" id="sound-user-extra-symptoms" class="text-input" placeholder="e.g., sound started after driving through heavy rain, or check engine light flashed">
+              </div>
+            </div>
+
+            <!-- Disclaimers & Urgency Advice -->
+            <div style="font-size: 0.78rem; color: var(--text-dim); line-height: 1.5; margin-bottom: 1.5rem;">
+              <div id="sound-result-disclaimer" style="margin-bottom: 0.35rem;"></div>
+              <div id="sound-result-urgency" style="color: #fca5a5; font-weight: 600;"></div>
+            </div>
+
+            <!-- Action CTA: Bridge into RAG -->
+            <div id="sound-bridge-action-section" style="display: flex; justify-content: flex-end; gap: 1rem; flex-wrap: wrap;">
+              <button type="button" class="btn-icon" onclick="discardRecording()">
+                🔄 New Recording
+              </button>
+              <button type="button" id="sound-bridge-rag-btn" class="btn-primary" style="background: linear-gradient(135deg, #10b981, #059669); font-size: 1rem; padding: 0.85rem 1.75rem;">
+                📖 Continue to AI Diagnosis (Factory Manuals) &rarr;
+              </button>
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+
   </div> <!-- /app-main-content -->
 
   <!-- ======================================================================
@@ -1156,9 +1408,101 @@
     </div>
   </div>
 
-  <!-- Scripts: i18n, Voice Engine & Main Application Logic -->
+  <!-- ======================================================================
+       MODAL 3: SOUND DIAGNOSTIC RAG MODAL
+       ====================================================================== -->
+  <div id="sound-rag-modal" class="modal-overlay">
+    <div class="modal-dialog" style="max-width: 820px; max-height: 90vh; overflow-y: auto;">
+      <button class="modal-close" onclick="closeSoundRagModal()">&times;</button>
+      
+      <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem;">
+        <span style="font-size: 1.5rem;">📖</span>
+        <h2 style="font-size: 1.3rem; font-weight: 800; color: var(--text-main); margin: 0;">
+          Factory Service Manual Diagnosis
+        </h2>
+        <span class="badge-experimental">RAG GROUNDED</span>
+      </div>
+
+      <div style="background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 0.75rem 1rem; margin-bottom: 1.25rem;">
+        <div style="font-size: 0.78rem; color: var(--accent-cyan); font-weight: 700; text-transform: uppercase;">
+          Acoustic Observation + Telemetry
+        </div>
+        <div id="sound-rag-summary" style="font-size: 0.95rem; font-weight: 700; color: var(--text-main); margin-top: 0.2rem;"></div>
+        <div id="sound-rag-query" style="font-size: 0.78rem; color: var(--text-dim); margin-top: 0.35rem; font-style: italic;"></div>
+      </div>
+
+      <!-- Alignment Note -->
+      <div style="font-size: 0.82rem; color: var(--text-muted); background: rgba(6, 182, 212, 0.08); border-left: 3px solid var(--accent-cyan); padding: 0.6rem 0.85rem; border-radius: 4px; margin-bottom: 1.25rem;" id="sound-rag-alignment"></div>
+
+      <!-- 6-Part Structured Explanation -->
+      <div style="display: flex; flex-direction: column; gap: 1rem; margin-bottom: 1.5rem;">
+        <div>
+          <h4 style="font-size: 0.9rem; font-weight: 700; color: var(--accent-cyan); margin-bottom: 0.25rem;">
+            1. What does it mean?
+          </h4>
+          <p id="sound-rag-meaning" style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.5; margin: 0;"></p>
+        </div>
+        <div>
+          <h4 style="font-size: 0.9rem; font-weight: 700; color: var(--accent-cyan); margin-bottom: 0.25rem;">
+            2. Why does it happen?
+          </h4>
+          <p id="sound-rag-causes" style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.5; margin: 0;"></p>
+        </div>
+        <div>
+          <h4 style="font-size: 0.9rem; font-weight: 700; color: var(--accent-cyan); margin-bottom: 0.25rem;">
+            3. Symptoms you might notice
+          </h4>
+          <p id="sound-rag-symptoms" style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.5; margin: 0;"></p>
+        </div>
+        <div>
+          <h4 style="font-size: 0.9rem; font-weight: 700; color: #10b981; margin-bottom: 0.25rem;">
+            4. What should you do?
+          </h4>
+          <p id="sound-rag-steps" style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.5; margin: 0;"></p>
+        </div>
+        <div>
+          <h4 style="font-size: 0.9rem; font-weight: 700; color: #f59e0b; margin-bottom: 0.25rem;">
+            5. When should you visit a mechanic?
+          </h4>
+          <p id="sound-rag-mechanic" style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.5; margin: 0;"></p>
+        </div>
+        <div>
+          <h4 style="font-size: 0.9rem; font-weight: 700; color: #ef4444; margin-bottom: 0.25rem;">
+            6. Critical Safety Warnings
+          </h4>
+          <p id="sound-rag-warnings" style="font-size: 0.85rem; color: #fca5a5; line-height: 1.5; margin: 0;"></p>
+        </div>
+      </div>
+
+      <!-- Suggested Questions for Mechanic -->
+      <div style="background: rgba(15, 23, 42, 0.4); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 1rem; margin-bottom: 1.25rem;">
+        <h4 style="font-size: 0.85rem; font-weight: 700; color: var(--text-main); margin-bottom: 0.5rem;">
+          💬 Questions to Ask Your Mechanic
+        </h4>
+        <ul id="sound-rag-questions-list" style="font-size: 0.82rem; color: var(--text-muted); line-height: 1.55; padding-left: 1.25rem; margin: 0;"></ul>
+      </div>
+
+      <!-- Technical Manual Passages Citations -->
+      <div style="margin-bottom: 1.25rem;">
+        <h4 style="font-size: 0.85rem; font-weight: 700; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.5rem;">
+          📚 Cited Technical OEM Service Passages
+        </h4>
+        <div id="sound-rag-chunks-list"></div>
+      </div>
+
+      <!-- Safety Advisory Box -->
+      <div style="font-size: 0.78rem; color: #fca5a5; border-top: 1px solid var(--border-color); padding-top: 0.75rem; margin-bottom: 1.25rem;" id="sound-rag-advisory"></div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 0.75rem;">
+        <button type="button" class="btn-icon" onclick="closeSoundRagModal()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts: i18n, Voice Engine, Sound Analyzer & Main Application Logic -->
   <script src="/static/js/i18n.js?v=2.7"></script>
   <script src="/static/js/voice.js?v=2.7"></script>
+  <script src="/static/js/sound_analyzer.js?v=1.0"></script>
   <script src="/static/js/app.js?v=2.7"></script>
 </body>
 </html>

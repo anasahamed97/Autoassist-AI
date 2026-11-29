@@ -4,7 +4,7 @@
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.110+-009688.svg)](https://fastapi.tiangolo.com/)
 [![ONNX](https://img.shields.io/badge/Embeddings-all--MiniLM--L6--v2%20(384d)-orange.svg)](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2)
 [![Supabase](https://img.shields.io/badge/Database-Supabase%20PostgreSQL%20%2B%20pgvector-3ECF8E.svg)](https://supabase.com/)
-[![Tests](https://img.shields.io/badge/Tests-32%2F32%20Passing-brightgreen.svg)]()
+[![Tests](https://img.shields.io/badge/Tests-57%2F57%20Passing-brightgreen.svg)]()
 [![Languages](https://img.shields.io/badge/Languages-7%20Supported-purple.svg)]()
 
 **AutoAssist AI** is a production-grade, multilingual, voice-enabled automotive intelligence platform. It bridges the information gap between vehicle owners and mechanics by translating technical factory service manuals into accessible explanations, providing verified spare parts and labor cost benchmarks, evaluating repair quotations, and managing vehicle maintenance schedules.
@@ -63,6 +63,25 @@ Dedicated subsystem analyzers for actionable self-service troubleshooting:
 - **Drivetrain & Transmission Health**: Automatic, CVT, and manual transmission shudder and fluid contamination.
 - **Fuel Trim & Emissions Analyzer**: STFT/LTFT mixture ratios, vacuum leak identification, and exhaust smoke analysis.
 - **Interactive Guided Diagnostic Wizard**: Step-by-step decision tree for complex multi-symptom diagnostics.
+
+### 9. AI Engine Sound Analyzer (Experimental)
+An optional, privacy-respecting acoustic intelligence tool for recording and evaluating mechanical engine sound patterns:
+- **Client-Side Recording & Normalization**: Captures up to 20 seconds of audio via microphone (Web Audio API) or file upload (`.wav`, `.mp3`, `.ogg`, `.webm`, max 15MB). Automatically decodes and normalizes to 16 kHz 16-bit mono PCM.
+- **Neural Acoustic Classifier**: Powered by Google Research's **YAMNet ONNX** (MobileNet-v1 architecture trained on AudioSet's 521 audio classes, Apache-2.0 license). Runs on CPU with <25ms latency without requiring GPU or PyTorch.
+- **Detected Sound Patterns**:
+  - *Knocking or Tapping*: Internal reciprocating assembly, connecting rod bearings, piston slap, valve lifters.
+  - *Rattling*: Exhaust heat shields, catalytic converter internal honeycomb, timing chain slack.
+  - *Squealing*: Serpentine accessory drive belts, alternator/idler bearings, water pump pulley.
+  - *Grinding / Gear Noise*: Transmission gear meshing, clutch throwout bearings, dry accessory bearings.
+  - *Hissing*: Vacuum hose leaks, cooling system pressure breaches, turbo boost charge-pipe leaks.
+  - *Excessive Vibration*: Degraded motor mounts, cooling fan blade imbalance, harmonic balancer separation.
+  - *Normal Engine Idle*: Baseline combustion hum and regular auxiliary rotation.
+- **Calibrated Uncertainty & Result States**:
+  - **State A (Possible Pattern Detected)**: Score &ge; threshold with identified category, mechanical systems, alternative explanations, and safe preliminary checks.
+  - **State B (Low Confidence)**: Inconclusive recording due to noise or low signal; prompts safe re-recording without forcing a fake prediction.
+  - **State C (Poor Quality / Unsupported)**: Rejects silence, clipping, corruption, or clips under 1.0 second.
+- **RAG Diagnostic Bridge**: One-click **"Continue to AI Diagnosis"** bridges acoustic observations, operating conditions (cold start, idle, accelerating, check-engine lamps), and vehicle telemetry into the factory manual RAG assistant to provide citations, step-by-step checks, and urgency guidance.
+- **Safety Boundary**: Strict disclaimers emphasize that engine audio alone cannot definitively identify a faulty component or replace certified physical inspection. Warns users never to lean over or touch moving belts, pulleys, or cooling fan blades.
 
 ---
 
@@ -150,7 +169,7 @@ Open your browser at `http://127.0.0.1:8000/`.
 
 ## 🧪 Testing
 
-Run the full automated test suite (32 tests covering RAG, analyzers, auth, vehicle ownership, maintenance persistence, quotation city pricing, and multilingual normalization):
+Run the full automated test suite (57 tests covering RAG, analyzers, sound classification, auth, vehicle ownership, maintenance persistence, quotation city pricing, and multilingual normalization):
 
 ```bash
 pytest tests
